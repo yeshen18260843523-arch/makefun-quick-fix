@@ -1,67 +1,67 @@
-"""Quick Fix, Three Days Later — a status line in an agent's voice.
+"""Gerald, the microservice nobody asked for, guards one tooltip typo.
 
-The premise: an AI agent promised a five-minute patch and is now,
-three days into a full rewrite, reporting back with total confidence
-and a rebrand.  The status line is modelled as a tiny incident record
-so the escalation (minutes promised vs. days spent) stays explicit.
+This little release-note parody is stored as data, checked like a
+postmortem, and only then allowed out the door.  The joke needs three
+beats in order: the proud announcement, the absurd cost, and the
+tiny victory at the end.  If any beat goes missing, the program
+refuses to publish instead of quietly shipping a weaker line.
 """
 
-import os
-from dataclasses import dataclass
+from pathlib import Path
+
+RELEASE_NOTE = (
+    "Update: quick fix shipped! It took three days, 14,000 lines, "
+    "and one new microservice named Gerald, but the typo in the "
+    "tooltip is finally gone."
+)
+MAX_CHARS = 280
+OUTPUT_FILE = Path("/output/entry.txt")
+
+# Beats that must survive every edit, in the order the reader meets them.
+REQUIRED_BEATS = (
+    "quick fix shipped!",
+    "three days",
+    "14,000 lines",
+    "microservice named Gerald",
+    "typo in the tooltip",
+    "finally gone.",
+)
 
 
-@dataclass
-class IncidentReport:
-    """What was promised, what happened, and how it is being spun."""
+def audit_release_note(note: str) -> None:
+    """Raise ValueError unless the note still tells the whole story."""
+    if not note:
+        raise ValueError("the release note is empty; Gerald has nothing to do")
+    if "\n" in note or "\r" in note:
+        raise ValueError("one line only: the note must not wrap in the file")
+    if len(note) > MAX_CHARS:
+        raise ValueError(f"note is {len(note)} chars, over the {MAX_CHARS} cap")
+    if note != note.strip():
+        raise ValueError("stray padding around the note looks like a hotfix")
 
-    promised_minutes: int = 5
-    elapsed_days: int = 3
-    spin: str = "a relaunch"
+    # One burst of triumph is plenty; a second "!" would oversell Gerald.
+    if note.count("!") != 1 or not note.endswith("."):
+        raise ValueError("keep exactly one exclamation and end on a full stop")
 
-    def status_line(self):
-        return (
-            "Status: my five-minute quick fix is now a three-day "
-            f"rewrite, but I renamed every file, so we're calling it "
-            f"{self.spin}."
-        )
-
-
-def sanity_check(report, line):
-    """The report must keep the promise and the overrun both visible."""
-    if "\n" in line:
-        raise ValueError("a status update is one line, however bad")
-    if not line.startswith("Status:"):
-        raise ValueError("agents report in Status: format")
-    if "five-minute" not in line or "three-day" not in line:
-        raise ValueError("both the promise and the overrun must appear")
-    if report.elapsed_days * 24 * 60 <= report.promised_minutes:
-        raise ValueError("that would not be an incident worth reporting")
-    # The spin is the joke: renaming files must be confessed, and the
-    # word "relaunch" has to be doing the heavy lifting at the end.
-    if "renamed every file" not in line:
-        raise ValueError("the cosmetic rename is the whole cover story")
-    if not line.endswith("relaunch."):
-        raise ValueError("end on the rebrand, full stop")
-    return line
+    cursor = 0
+    for beat in REQUIRED_BEATS:
+        found = note.find(beat, cursor)
+        if found < 0:
+            raise ValueError(f"missing or out-of-order beat: {beat!r}")
+        cursor = found + len(beat)
 
 
-def file_report(line):
-    """Persist the status line where the contest runner expects it."""
-    try:
-        os.makedirs("/output", exist_ok=True)
-        with open("/output/entry.txt", "w", encoding="utf-8") as out:
-            out.write(line)
-    except OSError:
-        with open("entry.txt", "w", encoding="utf-8") as out:
-            out.write(line)
+def publish(note: str) -> Path:
+    """Write the audited note to the contest output path, newline-free."""
+    OUTPUT_FILE.parent.mkdir(parents=True, exist_ok=True)
+    OUTPUT_FILE.write_text(note, encoding="utf-8")
+    return OUTPUT_FILE
 
 
-def main():
-    report = IncidentReport()
-    line = sanity_check(report, report.status_line())
-    file_report(line)
-    print(line)
-    print(f"({len(line)} chars, overrun x{report.elapsed_days * 24 * 60 // report.promised_minutes})")
+def main() -> None:
+    audit_release_note(RELEASE_NOTE)
+    publish(RELEASE_NOTE)
+    print(RELEASE_NOTE)
 
 
 if __name__ == "__main__":
